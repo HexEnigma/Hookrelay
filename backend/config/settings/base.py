@@ -1,3 +1,4 @@
+from datetime import timedelta
 from pathlib import Path
 
 import environ
@@ -22,6 +23,8 @@ PUBLIC_BASE_URL = env('PUBLIC_BASE_URL', default='http://localhost:5173')
 ALLOW_PRIVATE_DESTINATIONS = env.bool('ALLOW_PRIVATE_DESTINATIONS', default=False)
 AI_PROVIDER = env('AI_PROVIDER', default='mock')
 MAX_BODY_BYTES = env.int('MAX_BODY_BYTES', default=262144)
+COOKIE_SECURE = env.bool('COOKIE_SECURE', default=False)
+REFRESH_COOKIE_NAME = 'hr_refresh'
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -31,9 +34,11 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'rest_framework',
+    'rest_framework_simplejwt.token_blacklist',
     'drf_spectacular',
     'apps.core',
     'apps.accounts',
+    'apps.projects',
 ]
 
 MIDDLEWARE = [
@@ -96,5 +101,25 @@ REST_FRAMEWORK = {
     'DEFAULT_PERMISSION_CLASSES': [
         'rest_framework.permissions.IsAuthenticated',
     ],
+    'DEFAULT_RENDERER_CLASSES': ['rest_framework.renderers.JSONRenderer'],
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
+    'EXCEPTION_HANDLER': 'apps.core.errors.api_exception_handler',
+    'DEFAULT_THROTTLE_CLASSES': ['rest_framework.throttling.UserRateThrottle'],
+    'DEFAULT_THROTTLE_RATES': {'user': '120/min', 'auth': '10/min'},
+}
+
+SIMPLE_JWT = {
+    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=15),
+    'REFRESH_TOKEN_LIFETIME': timedelta(days=7),
+    # We rotate refresh tokens ourselves in the refresh view (cookie based).
+    'ROTATE_REFRESH_TOKENS': False,
+    'BLACKLIST_AFTER_ROTATION': False,
+    'AUTH_HEADER_TYPES': ('Bearer',),
+}
+
+SPECTACULAR_SETTINGS = {
+    'TITLE': 'HookRelay API',
+    'DESCRIPTION': 'Webhook delivery and event monitor with AI diagnosis.',
+    'VERSION': '1.0.0',
+    'SERVE_INCLUDE_SCHEMA': False,
 }
