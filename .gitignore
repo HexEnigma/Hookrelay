@@ -1,0 +1,19 @@
+# secrets and local config
+.env
+*.pem
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+backend/staticfiles/
+
+# Node
+node_modules/
+frontend/dist/
+
+# OS and editor
+.DS_Store
+Thumbs.db
+.vscode/
