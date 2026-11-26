@@ -25,6 +25,10 @@ AI_PROVIDER = env('AI_PROVIDER', default='mock')
 MAX_BODY_BYTES = env.int('MAX_BODY_BYTES', default=262144)
 COOKIE_SECURE = env.bool('COOKIE_SECURE', default=False)
 REFRESH_COOKIE_NAME = 'hr_refresh'
+INGEST_RATE_PER_ENDPOINT = env.int('INGEST_RATE_PER_ENDPOINT', default=120)  # requests per minute
+INGEST_RATE_PER_IP = env.int('INGEST_RATE_PER_IP', default=600)
+# Django refuses to read request bodies larger than this (the ingestion view also checks explicitly).
+DATA_UPLOAD_MAX_MEMORY_SIZE = MAX_BODY_BYTES
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -39,6 +43,9 @@ INSTALLED_APPS = [
     'apps.core',
     'apps.accounts',
     'apps.projects',
+    'apps.audit',
+    'apps.events',
+    'apps.delivery',
 ]
 
 MIDDLEWARE = [
@@ -105,7 +112,7 @@ REST_FRAMEWORK = {
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
     'EXCEPTION_HANDLER': 'apps.core.errors.api_exception_handler',
     'DEFAULT_THROTTLE_CLASSES': ['rest_framework.throttling.UserRateThrottle'],
-    'DEFAULT_THROTTLE_RATES': {'user': '120/min', 'auth': '10/min'},
+    'DEFAULT_THROTTLE_RATES': {'user': '120/min', 'auth': '10/min', 'replay': '10/min', 'send_test': '10/min'},
 }
 
 SIMPLE_JWT = {

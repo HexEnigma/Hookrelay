@@ -1,9 +1,11 @@
+import hashlib
 import socket
 
 import pytest
 from cryptography.fernet import Fernet
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
+from django.utils import timezone
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
@@ -57,3 +59,61 @@ def auth_client(make_user):
         return client
 
     return _client
+
+
+@pytest.fixture
+def make_project(make_user):
+    from apps.projects.models import Project
+
+    def _make(owner=None, name='my-shop'):
+        return Project.objects.create(owner=owner or make_user(), name=name)
+
+    return _make
+
+
+@pytest.fixture
+def make_endpoint(make_project):
+    from apps.core.crypto import encrypt
+    from apps.projects.models import Endpoint
+
+    def _make(project=None, **overrides):
+        defaults = dict(
+            project=project or make_project(),
+            name='GitHub pushes',
+            provider='github',
+            verification_mode='github',
+            inbound_secret_enc=encrypt('gh-secret'),
+            destination_url='https://example.com/webhooks',
+            outbound_signing_secret_enc=encrypt('whsec_test'),
+            timeout_seconds=15,
+            max_attempts=6,
+        )
+        defaults.update(overrides)
+        return Endpoint.objects.create(**defaults)
+
+    return _make
+
+
+@pytest.fixture
+def make_event(make_endpoint):
+    from apps.events.models import Event
+
+    def _make(endpoint=None, body=b'{"ref": "refs/heads/main"}', **overrides):
+        endpoint = endpoint or make_endpoint()
+        defaults = dict(
+            project=endpoint.project,
+            endpoint=endpoint,
+            event_type='push',
+            verification_status='verified',
+            headers={'x-github-event': 'push'},
+            content_type='application/json',
+            body=body,
+            body_size=len(body),
+            body_sha256=hashlib.sha256(body).hexdigest(),
+            status='pending',
+            next_attempt_at=timezone.now(),
+        )
+        defaults.update(overrides)
+        return Event.objects.create(**defaults)
+
+    return _make

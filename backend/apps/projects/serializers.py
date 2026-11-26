@@ -1,3 +1,4 @@
+import re
 import secrets
 
 from django.conf import settings
@@ -13,6 +14,11 @@ ALLOWED_MODES = {
     'stripe': {'stripe', 'none'},
     'generic': {'generic_hmac', 'none'},
 }
+
+RESERVED_HEADERS = {
+    'host', 'content-length', 'content-type', 'user-agent', 'transfer-encoding', 'connection', 'accept-encoding',
+}
+HEADER_NAME = re.compile(r'^[A-Za-z0-9-]{1,100}$')
 
 
 class ProjectSerializer(serializers.ModelSerializer):
@@ -33,10 +39,10 @@ class ProjectSerializer(serializers.ModelSerializer):
         return value if value is not None else obj.endpoints.count()
 
     def get_events_24h(self, obj):
-        return 0  # wired to real data in Part 3 (events app)
+        return 0  # wired to real data in Phase 7 Part C
 
     def get_failed_24h(self, obj):
-        return 0  # wired to real data in Part 3 (events app)
+        return 0  # wired to real data in Phase 7 Part C
 
     def validate_name(self, value):
         value = value.strip()
@@ -96,6 +102,21 @@ class EndpointSerializer(serializers.ModelSerializer):
             ssrf.validate_destination_url(value)
         except ssrf.DestinationNotAllowed as exc:
             raise serializers.ValidationError(str(exc))
+        return value
+
+    def validate_destination_header_name(self, value):
+        if not value:
+            return value
+        if not HEADER_NAME.match(value):
+            raise serializers.ValidationError('Use letters, digits and hyphens only.')
+        lower = value.lower()
+        if lower in RESERVED_HEADERS or lower.startswith('x-hookrelay-'):
+            raise serializers.ValidationError('This header name is reserved.')
+        return value
+
+    def validate_destination_header_value(self, value):
+        if '\r' in value or '\n' in value:
+            raise serializers.ValidationError('Header values cannot contain line breaks.')
         return value
 
     def validate(self, attrs):

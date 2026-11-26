@@ -1,5 +1,6 @@
 import uuid
 
+from django.http import JsonResponse
 from rest_framework import exceptions
 from rest_framework.response import Response
 from rest_framework.views import exception_handler as drf_exception_handler
@@ -66,3 +67,10 @@ def api_exception_handler(exc, context):
         }
     }
     return Response(body, status=status_code, headers=headers)
+
+
+def error_response(code, message, status, fields=None):
+    return JsonResponse(
+        {'error': {'code': code, 'message': message, 'fields': fields or {}, 'request_id': str(uuid.uuid4())}},
+        status=status,
+    )
