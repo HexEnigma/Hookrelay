@@ -4,10 +4,11 @@ import ProtectedRoute from './components/ProtectedRoute'
 import AppLayout from './layouts/AppLayout'
 import EndpointSetupPage from './pages/EndpointSetupPage'
 import EndpointsPage from './pages/EndpointsPage'
+import EventDetailPage from './pages/EventDetailPage'
+import EventsPage from './pages/EventsPage'
 import LandingPage from './pages/LandingPage'
 import LoginPage from './pages/LoginPage'
 import NotFoundPage from './pages/NotFoundPage'
-import PlaceholderPage from './pages/PlaceholderPage'
 import ProjectOverviewPage from './pages/ProjectOverviewPage'
 import ProjectSettingsPage from './pages/ProjectSettingsPage'
 import ProjectsPage from './pages/ProjectsPage'
@@ -31,14 +32,8 @@ export const router = createBrowserRouter([
           { path: 'projects/:projectId', element: <ProjectOverviewPage /> },
           { path: 'projects/:projectId/endpoints', element: <EndpointsPage /> },
           { path: 'projects/:projectId/endpoints/:endpointId', element: <EndpointSetupPage /> },
-          {
-            path: 'projects/:projectId/events',
-            element: (
-              <PlaceholderPage title='Events'>
-                The event feed, event details, attempt history and replay arrive in Phase 6 and 7, after the delivery engine exists.
-              </PlaceholderPage>
-            ),
-          },
+          { path: 'projects/:projectId/events', element: <EventsPage /> },
+          { path: 'projects/:projectId/events/:eventId', element: <EventDetailPage /> },
           { path: 'projects/:projectId/settings', element: <ProjectSettingsPage /> },
           { path: '*', element: <NotFoundPage /> },
         ],

@@ -1,14 +1,30 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { ApiError } from '../api/client'
 import * as endpointsApi from '../api/endpoints'
+import * as eventsApi from '../api/events'
 import * as projectsApi from '../api/projects'
+
+const IS_TEST = import.meta.env.MODE === 'test'
+export const POLL_FEED_MS = 10000
+export const POLL_EVENT_MS = IS_TEST ? 50 : 5000
+export const POLL_DIAGNOSIS_MS = IS_TEST ? 50 : 2000
+const ACTIVE_STATUSES = ['pending', 'retrying', 'in_progress']
+const RANGE_MS = { '24h': 86400000, '7d': 7 * 86400000, '30d': 30 * 86400000 }
 
 export const keys = {
   projects: ['projects'],
   project: (id) => ['projects', id],
   endpoints: (projectId) => ['projects', projectId, 'endpoints'],
   endpoint: (id) => ['endpoints', id],
+  events: (projectId) => ['projects', projectId, 'events'],
+  eventList: (projectId, filters) => ['projects', projectId, 'events', 'list', filters],
+  event: (id) => ['events', id],
+  summary: (projectId, range) => ['projects', projectId, 'summary', range],
+  timeseries: (projectId, range) => ['projects', projectId, 'timeseries', range],
+  diagnosis: (id) => ['events', id, 'diagnosis'],
 }
 
+// ---- projects ----------------------------------------------------------------------------
 export const useProjects = () => useQuery({ queryKey: keys.projects, queryFn: projectsApi.listProjects })
 
 export const useProject = (id) =>
@@ -38,6 +54,7 @@ export function useDeleteProject() {
   })
 }
 
+// ---- endpoints ---------------------------------------------------------------------------
 export const useEndpoints = (projectId) =>
   useQuery({ queryKey: keys.endpoints(projectId), queryFn: () => endpointsApi.listEndpoints(projectId) })
 
@@ -76,3 +93,95 @@ export function useDeleteEndpoint(projectId) {
 
 export const useRotateSecret = () =>
   useMutation({ mutationFn: endpointsApi.rotateSecret, gcTime: 0 })
+
+// ---- events ------------------------------------------------------------------------------
+// The range filter is converted to an absolute time when the request is made, so the query key
+// stays stable ('7d') instead of changing every render.
+export function rangeToFrom(range) {
+  return RANGE_MS[range] ? new Date(Date.now() - RANGE_MS[range]).toISOString() : undefined
+}
+
+export function useEventsInfinite(projectId, filters) {
+  return useInfiniteQuery({
+    queryKey: keys.eventList(projectId, filters),
+    queryFn: ({ pageParam }) =>
+      eventsApi.listEvents(projectId, {
+        status: filters.status,
+        endpoint: filters.endpoint,
+        q: filters.q,
+        from: rangeToFrom(filters.range),
+        cursor: pageParam,
+        limit: 25,
+      }),
+    initialPageParam: undefined,
+    getNextPageParam: (lastPage) => lastPage.next || undefined,
+    refetchInterval: POLL_FEED_MS, // pauses automatically while the tab is in the background
+  })
+}
+
+export const useRecentEvents = (projectId) =>
+  useQuery({
+    queryKey: [...keys.events(projectId), 'recent'],
+    queryFn: () => eventsApi.listEvents(projectId, { limit: 10 }),
+    refetchInterval: POLL_FEED_MS,
+  })
+
+export const useEvent = (id) =>
+  useQuery({
+    queryKey: keys.event(id),
+    queryFn: () => eventsApi.getEvent(id),
+    refetchInterval: (query) =>
+      query.state.data && ACTIVE_STATUSES.includes(query.state.data.status) ? POLL_EVENT_MS : false,
+  })
+
+export function useReplay() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, confirm }) => eventsApi.replayEvent(id, confirm ? { confirm: true } : {}),
+    onSuccess: (data, variables) => {
+      queryClient.invalidateQueries({ queryKey: keys.event(variables.id) })
+      queryClient.invalidateQueries({ queryKey: keys.events(variables.projectId) })
+      queryClient.invalidateQueries({ queryKey: ['projects', variables.projectId, 'summary'] })
+    },
+  })
+}
+
+// ---- dashboard ---------------------------------------------------------------------------
+export const useSummary = (projectId, range) =>
+  useQuery({
+    queryKey: keys.summary(projectId, range),
+    queryFn: () => eventsApi.getSummary(projectId, range),
+    refetchInterval: POLL_FEED_MS,
+  })
+
+export const useTimeseries = (projectId, range) =>
+  useQuery({
+    queryKey: keys.timeseries(projectId, range),
+    queryFn: () => eventsApi.getTimeseries(projectId, range),
+    refetchInterval: POLL_FEED_MS,
+  })
+
+// ---- diagnosis ---------------------------------------------------------------------------
+export const useDiagnosis = (eventId, enabled) =>
+  useQuery({
+    queryKey: keys.diagnosis(eventId),
+    enabled,
+    queryFn: async () => {
+      try {
+        return await eventsApi.getDiagnosis(eventId)
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 404) return null // none requested yet
+        throw error
+      }
+    },
+    refetchInterval: (query) =>
+      query.state.data && query.state.data.status === 'pending' ? POLL_DIAGNOSIS_MS : false,
+  })
+
+export function useRequestDiagnosis() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: eventsApi.requestDiagnosis,
+    onSuccess: (data, eventId) => queryClient.setQueryData(keys.diagnosis(eventId), data),
+  })
+}

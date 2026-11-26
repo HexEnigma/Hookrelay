@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { NavLink, Outlet, useMatch, useNavigate } from 'react-router-dom'
 import { Activity, Folder, LayoutDashboard, LogOut, Menu, Plug, Settings } from 'lucide-react'
+import { USE_MOCK_EVENTS } from '../api/events'
 import Skeleton from '../components/ui/Skeleton'
 import { useAuth } from '../context/AuthContext'
 import { useProject } from '../hooks/queries'
@@ -51,11 +52,7 @@ export default function AppLayout() {
       </header>
 
       {open && (
-        <div
-          className='fixed inset-0 z-30 bg-black/50 md:hidden'
-          onClick={close}
-          aria-hidden='true'
-        />
+        <div className='fixed inset-0 z-30 bg-black/50 md:hidden' onClick={close} aria-hidden='true' />
       )}
 
       <aside
@@ -99,6 +96,11 @@ export default function AppLayout() {
 
       <main id='main' className='min-w-0 flex-1 p-4 md:p-8'>
         <div className='mx-auto max-w-[1200px]'>
+          {projectId && USE_MOCK_EVENTS && (
+            <p role='note' className='mb-4 rounded-lg border border-warning/40 bg-warning/5 px-3 py-2 text-sm text-warning'>
+              Demo data: events, metrics and diagnoses on these pages are simulated until the delivery engine is connected.
+            </p>
+          )}
           <Outlet />
         </div>
       </main>
