@@ -37,6 +37,21 @@ def _flatten(data, prefix=''):
     return out
 
 
+def _detail_to_message(detail):
+    """DRF's exc.detail can be a string, a dict of errors, or a nested dict (SimpleJWT)."""
+    if isinstance(detail, dict) and 'detail' in detail:
+        return str(detail['detail'])
+    if isinstance(detail, dict):
+        parts = []
+        for key, value in detail.items():
+            if isinstance(value, (list, tuple)) and value:
+                parts.append(key + ': ' + str(value[0]))
+            else:
+                parts.append(key + ': ' + str(value))
+        return '; '.join(parts) if parts else 'Request failed.'
+    return str(detail)
+
+
 def api_exception_handler(exc, context):
     # DRF downgrades AuthenticationFailed to 403 when no authenticator supplies a
     # WWW-Authenticate header (views with authentication_classes = []). Our API
@@ -55,7 +70,7 @@ def api_exception_handler(exc, context):
         fields = _flatten(response.data)
         message = 'Please correct the highlighted fields.'
     else:
-        message = str(getattr(exc, 'detail', 'Request failed.'))
+        message = _detail_to_message(getattr(exc, 'detail', 'Request failed.'))
 
     headers = {key: value for key, value in response.items() if key in ('Retry-After', 'WWW-Authenticate')}
     body = {

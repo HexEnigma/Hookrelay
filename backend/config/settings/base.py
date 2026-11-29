@@ -130,3 +130,19 @@ SPECTACULAR_SETTINGS = {
     'VERSION': '1.0.0',
     'SERVE_INCLUDE_SCHEMA': False,
 }
+
+# ---- Celery (background work) ----
+from celery.schedules import crontab  # noqa: E402
+
+CELERY_BROKER_URL = REDIS_URL
+CELERY_RESULT_BACKEND = None  # we never read task results; the database holds all state
+CELERY_TASK_IGNORE_RESULT = True
+CELERY_BROKER_CONNECTION_TIMEOUT = 1.0  # fail fast when Redis is down so ingestion stays quick
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+CELERY_TASK_ACKS_LATE = True
+CELERY_WORKER_PREFETCH_MULTIPLIER = 1
+CELERY_TASK_TIME_LIMIT = 120
+CELERY_BEAT_SCHEDULE = {
+    'sweep-due-events': {'task': 'delivery.sweep_due_events', 'schedule': 30.0},
+    'purge-old-events': {'task': 'events.purge_old_events', 'schedule': crontab(hour=3, minute=0)},
+}

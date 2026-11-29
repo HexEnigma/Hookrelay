@@ -1,4 +1,6 @@
 import base64
+import hashlib
+import json
 import uuid
 
 from django.db import transaction
@@ -15,7 +17,7 @@ from rest_framework.views import APIView
 
 from apps.audit.services import record_audit
 from apps.delivery.enqueue import enqueue_delivery
-from apps.projects.models import Project
+from apps.projects.models import Endpoint, Project
 
 from .models import Event
 from .serializers import AttemptSerializer, EventDetailSerializer, EventSummarySerializer
@@ -163,6 +165,39 @@ class ReplayView(APIView):
         )
         enqueue_delivery(found.pk)
         return Response({'status': 'pending'}, status=status.HTTP_202_ACCEPTED)
+
+
+class SendTestView(APIView):
+    """Creates a synthetic event for an endpoint so a user can check delivery without waiting for a provider."""
+
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'send_test'
+
+    def post(self, request, pk):
+        endpoint = get_object_or_404(
+            Endpoint.objects.select_related('project'), pk=pk, project__owner=request.user
+        )
+        body = json.dumps({'message': 'Test event from HookRelay'}).encode()
+        event = Event.objects.create(
+            project=endpoint.project,
+            endpoint=endpoint,
+            event_type='hookrelay.test',
+            verification_status=Event.Verification.VERIFIED,
+            headers={'content-type': 'application/json'},
+            content_type='application/json',
+            body=body,
+            body_size=len(body),
+            body_sha256=hashlib.sha256(body).hexdigest(),
+            status=Event.Status.PENDING,
+            run_trigger=Event.Trigger.TEST,
+            next_attempt_at=timezone.now(),
+        )
+        record_audit(
+            request.user, 'endpoint.test_sent', project=endpoint.project, target_type='endpoint',
+            target_id=endpoint.pk, request=request,
+        )
+        enqueue_delivery(event.pk)
+        return Response({'event_id': str(event.pk)}, status=status.HTTP_202_ACCEPTED)
 
 
 def _conflict(message):
