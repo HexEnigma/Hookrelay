@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useNavigate, useParams } from 'react-router-dom'
-import { Copy, FlaskConical } from 'lucide-react'
+import { FlaskConical } from 'lucide-react'
 import Button from '../components/ui/Button'
 import ConfirmDialog from '../components/ui/ConfirmDialog'
 import CopyButton from '../components/ui/CopyButton'
@@ -11,7 +11,7 @@ import SecretReveal from '../components/ui/SecretReveal'
 import Skeleton from '../components/ui/Skeleton'
 import { ErrorState } from '../components/ui/States'
 import { useToast } from '../context/ToastContext'
-import { useDeleteEndpoint, useEndpoint, useRotateSecret, useUpdateEndpoint } from '../hooks/queries'
+import { useDeleteEndpoint, useEndpoint, useRotateSecret, useSendTestEvent, useUpdateEndpoint } from '../hooks/queries'
 import { MODE_OPTIONS, PROVIDER_LABELS, needsInboundSecret } from '../lib/endpoints'
 import { applyServerErrors } from '../lib/forms'
 
@@ -174,36 +174,19 @@ function SettingsForm({ endpoint, onRevealed }) {
         {...register('destination_url', { required: 'Destination URL is required.' })}
       />
       <div className='grid gap-4 sm:grid-cols-2'>
-        <Input
-          label='Destination header name (optional)'
-          placeholder='Authorization'
-          error={errors.destination_header_name?.message}
-          {...register('destination_header_name')}
-        />
-        <Input
-          label='Destination header value'
-          type='password'
-          autoComplete='off'
+        <Input label='Destination header name (optional)' placeholder='Authorization'
+          error={errors.destination_header_name?.message} {...register('destination_header_name')} />
+        <Input label='Destination header value' type='password' autoComplete='off'
           placeholder={endpoint.has_destination_header ? 'Leave blank to keep the current value' : ''}
-          error={errors.destination_header_value?.message}
-          {...register('destination_header_value')}
-        />
+          error={errors.destination_header_value?.message} {...register('destination_header_value')} />
       </div>
       <div className='grid gap-4 sm:grid-cols-2'>
-        <Input
-          label='Timeout (seconds)'
-          type='number'
-          hint='5 to 30'
+        <Input label='Timeout (seconds)' type='number' hint='5 to 30'
           error={errors.timeout_seconds?.message}
-          {...register('timeout_seconds', { min: { value: 5, message: 'At least 5.' }, max: { value: 30, message: 'At most 30.' } })}
-        />
-        <Input
-          label='Maximum attempts'
-          type='number'
-          hint='1 to 10'
+          {...register('timeout_seconds', { min: { value: 5, message: 'At least 5.' }, max: { value: 30, message: 'At most 30.' } })} />
+        <Input label='Maximum attempts' type='number' hint='1 to 10'
           error={errors.max_attempts?.message}
-          {...register('max_attempts', { min: { value: 1, message: 'At least 1.' }, max: { value: 10, message: 'At most 10.' } })}
-        />
+          {...register('max_attempts', { min: { value: 1, message: 'At least 1.' }, max: { value: 10, message: 'At most 10.' } })} />
       </div>
       <Toggle
         label='Receiving events'
@@ -224,9 +207,20 @@ export default function EndpointSetupPage() {
   const { data: endpoint, isPending, error, refetch } = useEndpoint(endpointId)
   const remove = useDeleteEndpoint(projectId)
   const rotate = useRotateSecret()
+  const sendTest = useSendTestEvent(projectId)
   const [revealed, setRevealed] = useState(null)
-  const [rotating, setRotating] = useState(null) // 'outbound' | 'inbound' | null
+  const [rotating, setRotating] = useState(null)
   const [deleting, setDeleting] = useState(false)
+
+  async function sendTestEvent() {
+    try {
+      const result = await sendTest.mutateAsync(endpointId)
+      toast.success('Test event queued')
+      navigate('/app/projects/' + projectId + '/events/' + result.event_id)
+    } catch (err) {
+      toast.error(err.message)
+    }
+  }
 
   if (isPending) return <Skeleton className='h-64' />
   if (error) return <ErrorState error={error} onRetry={refetch} title='Could not load this endpoint' />
@@ -263,13 +257,10 @@ export default function EndpointSetupPage() {
           <h1 className='text-2xl font-semibold'>{endpoint.name}</h1>
           <p className='mt-1 text-sm text-muted'>{PROVIDER_LABELS[endpoint.provider]} endpoint</p>
         </div>
-        <div className='flex flex-col items-end gap-1'>
-          <Button variant='secondary' disabled title='Available once the delivery engine is built'>
-            <FlaskConical className='h-4 w-4' aria-hidden='true' />
-            Send test event
-          </Button>
-          <span className='text-xs text-muted'>Available after the delivery engine ships</span>
-        </div>
+        <Button variant='secondary' loading={sendTest.isPending} onClick={sendTestEvent}>
+          <FlaskConical className='h-4 w-4' aria-hidden='true' />
+          Send test event
+        </Button>
       </div>
 
       <section aria-labelledby='url-heading'>

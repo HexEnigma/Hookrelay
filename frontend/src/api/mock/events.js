@@ -521,3 +521,14 @@ export async function getDiagnosis(id) {
   if (!record) throw new ApiError({ status: 404, code: 'not_found', message: 'Not found.', requestId: 'mock-request' })
   return viewOf(record, event)
 }
+
+export async function sendTestEvent(endpointId, projectId) {
+  await gate()
+  const events = projectEvents(projectId)
+  const index = 1000 + events.length
+  const random = makeRandom(hashString(endpointId + ':' + index))
+  const event = buildEvent(projectId, 'pending', index, random, Date.now())
+  event.event_type = 'hookrelay.test'
+  events.unshift(event)
+  return { event_id: event.id }
+}

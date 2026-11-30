@@ -13,3 +13,5 @@ export const getSummary = (...args) => impl.getSummary(...args)
 export const getTimeseries = (...args) => impl.getTimeseries(...args)
 export const requestDiagnosis = (...args) => impl.requestDiagnosis(...args)
 export const getDiagnosis = (...args) => impl.getDiagnosis(...args)
+
+export const sendTestEvent = (...args) => impl.sendTestEvent(...args)

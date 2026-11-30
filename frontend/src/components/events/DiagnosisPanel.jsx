@@ -4,7 +4,7 @@ import Button from '../ui/Button'
 import Skeleton from '../ui/Skeleton'
 import { ErrorState } from '../ui/States'
 import { useToast } from '../../context/ToastContext'
-import { useDiagnosis, useRequestDiagnosis } from '../../hooks/queries'
+import { useDiagnosis, useRequestDiagnosis, useSendFeedback } from '../../hooks/queries'
 
 const NATURE = {
   temporary: 'Likely temporary',
@@ -33,6 +33,7 @@ export default function DiagnosisPanel({ event }) {
   const failed = event.status === 'failed'
   const { data: diagnosis, isLoading, error, refetch } = useDiagnosis(event.id, failed)
   const request = useRequestDiagnosis()
+  const feedback = useSendFeedback()
   const [vote, setVote] = useState(null)
 
   async function run() {
@@ -46,7 +47,13 @@ export default function DiagnosisPanel({ event }) {
 
   function sendVote(value) {
     setVote(value)
-    toast.success('Thanks for the feedback')
+    feedback.mutate(
+      { context: 'diagnosis:' + (diagnosis ? diagnosis.id : event.id), rating: value === 'yes' ? 5 : 1, message: '' },
+      {
+        onSuccess: () => toast.success('Thanks for the feedback'),
+        onError: (error) => toast.error(error.message),
+      },
+    )
   }
 
   if (!failed) {

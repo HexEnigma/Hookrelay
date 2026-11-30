@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useNavigate, useParams } from 'react-router-dom'
+import AuditLog from '../components/AuditLog'
 import Button from '../components/ui/Button'
 import ConfirmDialog from '../components/ui/ConfirmDialog'
 import { Input } from '../components/ui/Input'
@@ -81,6 +82,7 @@ export default function ProjectSettingsPage() {
         <p className='mt-1 text-sm text-muted'>{project.name}</p>
       </div>
       <ProjectForm project={project} />
+      <AuditLog projectId={project.id} />
       <section aria-labelledby='danger-heading' className='max-w-lg rounded-xl border border-danger/40 bg-danger/5 p-4'>
         <h2 id='danger-heading' className='text-lg font-semibold'>Danger zone</h2>
         <p className='mt-1 text-sm text-muted'>Deleting a project removes its endpoints and every stored event.</p>

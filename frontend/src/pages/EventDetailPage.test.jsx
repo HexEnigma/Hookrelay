@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { Route, Routes } from 'react-router-dom'
-import { getEvent, listEvents, resetMock } from '../api/mock/events'
+import { getEvent, listEvents, mockControl, resetMock } from '../api/mock/events'
 import { renderWithProviders } from '../test/utils'
 import EventDetailPage from './EventDetailPage'
 
@@ -58,5 +58,17 @@ describe('EventDetailPage', () => {
     open('mock_p1_9999')
     expect(await screen.findByRole('alert')).toHaveTextContent('Not found')
     expect(screen.getByRole('link', { name: 'Back to events' })).toBeInTheDocument()
+  })
+
+  it('keeps the page, reports the error and restores the status when a replay fails', async () => {
+    const user = userEvent.setup()
+    open(await replayableFailedId())
+    await user.click(await screen.findByRole('button', { name: 'Replay' }))
+    const dialog = await screen.findByRole('dialog')
+    mockControl.setFail(true)
+    await user.click(within(dialog).getByRole('button', { name: 'Replay event' }))
+    expect(await screen.findByText('Simulated server failure (mock layer).')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Delivery attempts' })).toBeInTheDocument()
+    expect((await screen.findAllByText('Failed')).length).toBeGreaterThan(0)
   })
 })

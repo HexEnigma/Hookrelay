@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { StatusBadge } from '../components/events/StatusBadge'
 import Skeleton from '../components/ui/Skeleton'
+import StaleNotice from '../components/ui/StaleNotice'
 import { EmptyState, ErrorState } from '../components/ui/States'
 import { useProject, useRecentEvents, useSummary, useTimeseries } from '../hooks/queries'
 import { formatDuration, timeAgo } from '../lib/format'
@@ -112,7 +113,8 @@ export default function ProjectOverviewPage() {
         </div>
       </div>
 
-      {summary.error && <ErrorState error={summary.error} onRetry={summary.refetch} title='Could not load metrics' />}
+      {summary.error && !summary.data && <ErrorState error={summary.error} onRetry={summary.refetch} title='Could not load metrics' />}
+      {(summary.error && summary.data) && <StaleNotice onRetry={summary.refetch} />}
       {summary.isPending && (
         <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-5'>
           {[1, 2, 3, 4, 5].map((n) => <Skeleton key={n} className='h-24' />)}
@@ -146,7 +148,7 @@ export default function ProjectOverviewPage() {
             <section aria-labelledby='activity-heading' className='rounded-xl border border-line bg-surface p-4 lg:col-span-2'>
               <h2 id='activity-heading' className='mb-3 text-lg font-semibold'>Activity</h2>
               {series.isPending && <Skeleton className='h-64' />}
-              {series.error && <ErrorState error={series.error} onRetry={series.refetch} title='Could not load the chart' />}
+              {series.error && !series.data && <ErrorState error={series.error} onRetry={series.refetch} title='Could not load the chart' />}
               {series.data && <ActivityChart points={series.data.points} range={range} />}
             </section>
 
@@ -196,7 +198,7 @@ export default function ProjectOverviewPage() {
           </div>
         </section>
       )}
-      {recent.error && <ErrorState error={recent.error} onRetry={recent.refetch} title='Could not load recent events' />}
+      {recent.error && !recent.data && <ErrorState error={recent.error} onRetry={recent.refetch} title='Could not load recent events' />}
     </div>
   )
 }

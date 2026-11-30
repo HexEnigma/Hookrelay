@@ -1,5 +1,6 @@
 import { useForm } from 'react-hook-form'
 import Button from '../components/ui/Button'
+import FeedbackForm from '../components/FeedbackForm'
 import { Input } from '../components/ui/Input'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
@@ -103,6 +104,11 @@ export default function UserSettingsPage() {
         <h2 id='password-heading' className='mb-3 text-lg font-semibold'>Change password</h2>
         <p className='mb-3 max-w-lg text-sm text-muted'>Changing your password signs you out everywhere.</p>
         <PasswordForm />
+      </section>
+      <section aria-labelledby='feedback-heading'>
+        <h2 id='feedback-heading' className='mb-3 text-lg font-semibold'>Send feedback</h2>
+        <p className='mb-3 max-w-lg text-sm text-muted'>Tell us what was confusing or what broke. It goes straight to the developer.</p>
+        <FeedbackForm />
       </section>
       <section aria-labelledby='data-heading' className='max-w-lg'>
         <h2 id='data-heading' className='mb-3 text-lg font-semibold'>Your data</h2>

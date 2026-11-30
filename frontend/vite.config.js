@@ -16,5 +16,6 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: './src/test/setup.js',
+    env: { VITE_MOCK_EVENTS: 'true' },
   },
 })

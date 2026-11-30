@@ -6,6 +6,7 @@ import PayloadViewer from '../components/events/PayloadViewer'
 import ReplayButton from '../components/events/ReplayButton'
 import { StatusBadge, VerificationBadge } from '../components/events/StatusBadge'
 import Skeleton from '../components/ui/Skeleton'
+import StaleNotice from '../components/ui/StaleNotice'
 import { ErrorState } from '../components/ui/States'
 import { useEvent } from '../hooks/queries'
 import { formatBytes, formatDateTime } from '../lib/format'
@@ -23,7 +24,7 @@ export default function EventDetailPage() {
       </div>
     )
   }
-  if (error) {
+  if (error && !event) {
     return (
       <div className='space-y-4'>
         <Link to={back} className='text-sm text-accent'>Back to events</Link>
@@ -46,6 +47,7 @@ export default function EventDetailPage() {
   return (
     <div className='space-y-6'>
       <Link to={back} className='text-sm text-accent'>Back to events</Link>
+      {error && <StaleNotice onRetry={refetch} />}
 
       <div className='flex flex-wrap items-start justify-between gap-3'>
         <div>

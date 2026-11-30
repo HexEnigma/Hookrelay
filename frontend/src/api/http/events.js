@@ -19,3 +19,5 @@ export const getTimeseries = (projectId, range) =>
   api.get('/projects/' + projectId + '/dashboard/timeseries/' + query({ range }))
 export const requestDiagnosis = (id) => api.post('/events/' + id + '/diagnosis/')
 export const getDiagnosis = (id) => api.get('/events/' + id + '/diagnosis/')
+
+export const sendTestEvent = (endpointId) => api.post('/endpoints/' + endpointId + '/send-test/')

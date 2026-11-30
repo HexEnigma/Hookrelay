@@ -4,6 +4,7 @@ import { StatusBadge, VerificationBadge } from '../components/events/StatusBadge
 import Button from '../components/ui/Button'
 import { Input, Select } from '../components/ui/Input'
 import Skeleton from '../components/ui/Skeleton'
+import StaleNotice from '../components/ui/StaleNotice'
 import { EmptyState, ErrorState } from '../components/ui/States'
 import { useEventsInfinite, useSummary } from '../hooks/queries'
 import { formatDateTime, timeAgo } from '../lib/format'
@@ -33,7 +34,6 @@ export default function EventsPage() {
     )
   }
 
-  // Debounce typing so we do not query on every keystroke.
   useEffect(() => {
     const timer = setTimeout(() => {
       if (search.trim() !== q) setParam('q', search.trim())
@@ -104,7 +104,8 @@ export default function EventsPage() {
 
       <div className='mt-6'>
         {isPending && <div className='space-y-2'>{[1, 2, 3, 4, 5].map((n) => <Skeleton key={n} className='h-12' />)}</div>}
-        {error && <ErrorState error={error} onRetry={refetch} title='Could not load events' />}
+        {error && !data && <ErrorState error={error} onRetry={refetch} title='Could not load events' />}
+        {error && data && <StaleNotice onRetry={refetch} />}
         {data && rows.length === 0 && (filtered ? (
           <EmptyState title='No events match your filters' action={<Button variant='secondary' onClick={clearFilters}>Clear filters</Button>} />
         ) : (

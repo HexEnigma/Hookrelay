@@ -1,7 +1,9 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiError } from '../api/client'
+import * as auditApi from '../api/audit'
 import * as endpointsApi from '../api/endpoints'
 import * as eventsApi from '../api/events'
+import * as feedbackApi from '../api/feedback'
 import * as projectsApi from '../api/projects'
 
 const IS_TEST = import.meta.env.MODE === 'test'
@@ -138,10 +140,36 @@ export function useReplay() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ id, confirm }) => eventsApi.replayEvent(id, confirm ? { confirm: true } : {}),
-    onSuccess: (data, variables) => {
-      queryClient.invalidateQueries({ queryKey: keys.event(variables.id) })
+    onMutate: async ({ id }) => {
+      await queryClient.cancelQueries({ queryKey: keys.event(id), exact: true })
+      const previous = queryClient.getQueryData(keys.event(id))
+      if (previous) {
+        queryClient.setQueryData(keys.event(id), {
+          ...previous,
+          status: 'pending',
+          next_attempt_at: new Date().toISOString(),
+        })
+      }
+      return { previous }
+    },
+    onError: (error, variables, context) => {
+      if (context && context.previous) queryClient.setQueryData(keys.event(variables.id), context.previous)
+    },
+    onSettled: (data, error, variables) => {
+      queryClient.invalidateQueries({ queryKey: keys.event(variables.id), exact: true })
       queryClient.invalidateQueries({ queryKey: keys.events(variables.projectId) })
       queryClient.invalidateQueries({ queryKey: ['projects', variables.projectId, 'summary'] })
+    },
+  })
+}
+
+export const useSendTestEvent = (projectId) => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (endpointId) => eventsApi.sendTestEvent(endpointId, projectId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: keys.events(projectId) })
+      queryClient.invalidateQueries({ queryKey: ['projects', projectId, 'summary'] })
     },
   })
 }
@@ -185,3 +213,14 @@ export function useRequestDiagnosis() {
     onSuccess: (data, eventId) => queryClient.setQueryData(keys.diagnosis(eventId), data),
   })
 }
+
+// ---- feedback and audit ------------------------------------------------------------------
+export const useSendFeedback = () => useMutation({ mutationFn: feedbackApi.sendFeedback })
+
+export const useAuditLog = (projectId) =>
+  useInfiniteQuery({
+    queryKey: ['projects', projectId, 'audit'],
+    queryFn: ({ pageParam }) => auditApi.listAuditLog(projectId, pageParam),
+    initialPageParam: undefined,
+    getNextPageParam: (lastPage) => lastPage.next || undefined,
+  })
