@@ -46,6 +46,8 @@ INSTALLED_APPS = [
     'apps.audit',
     'apps.events',
     'apps.delivery',
+    'apps.diagnosis',
+    'apps.feedback',
 ]
 
 MIDDLEWARE = [
@@ -146,3 +148,10 @@ CELERY_BEAT_SCHEDULE = {
     'sweep-due-events': {'task': 'delivery.sweep_due_events', 'schedule': 30.0},
     'purge-old-events': {'task': 'events.purge_old_events', 'schedule': crontab(hour=3, minute=0)},
 }
+
+# ---- AI diagnosis ----
+AI_BASE_URL = env('AI_BASE_URL', default='')
+AI_API_KEY = env('AI_API_KEY', default='')
+AI_MODEL = env('AI_MODEL', default='')
+AI_DAILY_QUOTA = env.int('AI_DAILY_QUOTA', default=20)  # new diagnoses per user per 24 hours
+AI_TIMEOUT_SECONDS = env.int('AI_TIMEOUT_SECONDS', default=20)

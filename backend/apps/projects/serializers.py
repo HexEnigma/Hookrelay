@@ -39,10 +39,10 @@ class ProjectSerializer(serializers.ModelSerializer):
         return value if value is not None else obj.endpoints.count()
 
     def get_events_24h(self, obj):
-        return 0  # wired to real data in Phase 7 Part C
+        return getattr(obj, 'events_24h', 0)
 
     def get_failed_24h(self, obj):
-        return 0  # wired to real data in Phase 7 Part C
+        return getattr(obj, 'failed_24h', 0)
 
     def validate_name(self, value):
         value = value.strip()

@@ -15,6 +15,7 @@ def _isolated_settings(settings):
     cache.clear()
     settings.FIELD_ENCRYPTION_KEY = Fernet.generate_key().decode()
     settings.ALLOW_PRIVATE_DESTINATIONS = False
+    settings.AI_PROVIDER = 'mock'
 
 
 @pytest.fixture(autouse=True)
@@ -115,5 +116,25 @@ def make_event(make_endpoint):
         )
         defaults.update(overrides)
         return Event.objects.create(**defaults)
+
+    return _make
+
+
+@pytest.fixture
+def make_failed_event(make_event):
+    from apps.events.models import DeliveryAttempt
+
+    def _make(endpoint=None, statuses=(503, 503), **overrides):
+        event = make_event(
+            endpoint, status='failed', next_attempt_at=None,
+            attempt_count=len(statuses), run_attempts=len(statuses), **overrides,
+        )
+        for number, code in enumerate(statuses, start=1):
+            DeliveryAttempt.objects.create(
+                event=event, attempt_number=number, started_at=timezone.now(), duration_ms=100,
+                destination_host='example.com', status_code=code, outcome='http_error',
+                response_snippet='Service Unavailable', retryable=True,
+            )
+        return event
 
     return _make
