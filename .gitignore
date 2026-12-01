@@ -18,4 +18,5 @@ frontend/dist/
 Thumbs.db
 .vscode/
 celerybeat-schedule*
+hookrelay.code-workspace*.local
 hookrelay.code-workspace

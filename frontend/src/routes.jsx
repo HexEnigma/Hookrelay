@@ -2,18 +2,13 @@ import { createBrowserRouter } from 'react-router-dom'
 import { RouteError } from './components/ErrorBoundary'
 import ProtectedRoute from './components/ProtectedRoute'
 import AppLayout from './layouts/AppLayout'
-import EndpointSetupPage from './pages/EndpointSetupPage'
-import EndpointsPage from './pages/EndpointsPage'
-import EventDetailPage from './pages/EventDetailPage'
-import EventsPage from './pages/EventsPage'
 import LandingPage from './pages/LandingPage'
 import LoginPage from './pages/LoginPage'
 import NotFoundPage from './pages/NotFoundPage'
-import ProjectOverviewPage from './pages/ProjectOverviewPage'
-import ProjectSettingsPage from './pages/ProjectSettingsPage'
-import ProjectsPage from './pages/ProjectsPage'
 import RegisterPage from './pages/RegisterPage'
-import UserSettingsPage from './pages/UserSettingsPage'
+
+// Each app page becomes its own downloadable chunk, loaded when first visited.
+const lazyPage = (load) => ({ lazy: async () => ({ Component: (await load()).default }) })
 
 export const router = createBrowserRouter([
   { path: '/', element: <LandingPage />, errorElement: <RouteError /> },
@@ -27,14 +22,14 @@ export const router = createBrowserRouter([
       {
         element: <AppLayout />,
         children: [
-          { index: true, element: <ProjectsPage /> },
-          { path: 'settings', element: <UserSettingsPage /> },
-          { path: 'projects/:projectId', element: <ProjectOverviewPage /> },
-          { path: 'projects/:projectId/endpoints', element: <EndpointsPage /> },
-          { path: 'projects/:projectId/endpoints/:endpointId', element: <EndpointSetupPage /> },
-          { path: 'projects/:projectId/events', element: <EventsPage /> },
-          { path: 'projects/:projectId/events/:eventId', element: <EventDetailPage /> },
-          { path: 'projects/:projectId/settings', element: <ProjectSettingsPage /> },
+          { index: true, ...lazyPage(() => import('./pages/ProjectsPage')) },
+          { path: 'settings', ...lazyPage(() => import('./pages/UserSettingsPage')) },
+          { path: 'projects/:projectId', ...lazyPage(() => import('./pages/ProjectOverviewPage')) },
+          { path: 'projects/:projectId/endpoints', ...lazyPage(() => import('./pages/EndpointsPage')) },
+          { path: 'projects/:projectId/endpoints/:endpointId', ...lazyPage(() => import('./pages/EndpointSetupPage')) },
+          { path: 'projects/:projectId/events', ...lazyPage(() => import('./pages/EventsPage')) },
+          { path: 'projects/:projectId/events/:eventId', ...lazyPage(() => import('./pages/EventDetailPage')) },
+          { path: 'projects/:projectId/settings', ...lazyPage(() => import('./pages/ProjectSettingsPage')) },
           { path: '*', element: <NotFoundPage /> },
         ],
       },

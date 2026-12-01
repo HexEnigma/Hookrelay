@@ -18,3 +18,6 @@ urlpatterns = [
     path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
     path('api/docs/', SpectacularSwaggerView.as_view(url_name='schema'), name='docs'),
 ]
+
+handler404 = 'apps.core.views.json_not_found'
+handler500 = 'apps.core.views.json_server_error'
