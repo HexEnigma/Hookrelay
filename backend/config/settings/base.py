@@ -24,6 +24,11 @@ ALLOW_PRIVATE_DESTINATIONS = env.bool('ALLOW_PRIVATE_DESTINATIONS', default=Fals
 AI_PROVIDER = env('AI_PROVIDER', default='mock')
 MAX_BODY_BYTES = env.int('MAX_BODY_BYTES', default=262144)
 COOKIE_SECURE = env.bool('COOKIE_SECURE', default=False)
+
+TRUSTED_PROXY_COUNT = env.int('TRUSTED_PROXY_COUNT', default=0)  # 1 when Caddy sits in front
+DEMO_SINK_ENABLED = env.bool('DEMO_SINK_ENABLED', default=False)
+SPA_INDEX = BASE_DIR / 'spa' / 'index.html'  # the built React app inside the Docker image
+CSRF_TRUSTED_ORIGINS = env.list('CSRF_TRUSTED_ORIGINS', default=[])
 REFRESH_COOKIE_NAME = 'hr_refresh'
 INGEST_RATE_PER_ENDPOINT = env.int('INGEST_RATE_PER_ENDPOINT', default=120)  # requests per minute
 INGEST_RATE_PER_IP = env.int('INGEST_RATE_PER_IP', default=600)
@@ -105,6 +110,7 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 REST_FRAMEWORK = {
+    'NUM_PROXIES': TRUSTED_PROXY_COUNT,
     'DEFAULT_AUTHENTICATION_CLASSES': [
         'rest_framework_simplejwt.authentication.JWTAuthentication',
     ],

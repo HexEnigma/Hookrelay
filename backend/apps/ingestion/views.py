@@ -18,6 +18,8 @@ from .metadata import extract_metadata, safe_headers
 from .verifiers import VERIFIERS
 
 
+from apps.core.network import client_ip
+
 def verify_request(endpoint, headers, body):
     mode = endpoint.verification_mode
     if mode == Endpoint.VerificationMode.NONE:
@@ -45,7 +47,7 @@ def ingest(request, token):
     if not endpoint.is_active:
         return error_response('endpoint_inactive', 'This endpoint is not receiving events.', 410)
 
-    ip = request.META.get('REMOTE_ADDR') or None
+    ip = client_ip(request)
     allowed_endpoint = ratelimit.hit('ingest:ep:' + str(endpoint.id), settings.INGEST_RATE_PER_ENDPOINT)
     allowed_ip = ratelimit.hit('ingest:ip:' + ip, settings.INGEST_RATE_PER_IP) if ip else True
     if not (allowed_endpoint and allowed_ip):
