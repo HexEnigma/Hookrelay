@@ -19,5 +19,5 @@ Thumbs.db
 .vscode/
 celerybeat-schedule*
 *.local
-hookrelay.code-workspace.env.prod
+hookrelay.code-workspace
 .env.prod
