@@ -57,6 +57,7 @@ class ProjectSerializer(serializers.ModelSerializer):
 
 
 class EndpointSerializer(serializers.ModelSerializer):
+    destination_url = serializers.CharField(max_length=2000, allow_blank=False)
     project_id = serializers.UUIDField(read_only=True)
     receive_url = serializers.SerializerMethodField()
     has_destination_header = serializers.SerializerMethodField()
@@ -98,6 +99,10 @@ class EndpointSerializer(serializers.ModelSerializer):
         return value
 
     def validate_destination_url(self, value):
+        from urllib.parse import urlparse
+        parsed = urlparse(value)
+        if parsed.scheme not in ('http', 'https') or not parsed.hostname:
+            raise serializers.ValidationError('Enter a valid URL.')
         try:
             ssrf.validate_destination_url(value)
         except ssrf.DestinationNotAllowed as exc:
