@@ -21,3 +21,5 @@ celerybeat-schedule*
 *.local
 hookrelay.code-workspace
 .env.prod
+
+rehearsal-backup.sql
