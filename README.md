@@ -18,12 +18,21 @@ Webhooks are one fragile HTTP call. If your server is down or errors, the event 
 
 ## Screens
 
-UI screenshots live in `docs/screenshots/`.
+### Project overview — KPIs and 24-hour activity chart
 
-- `docs/screenshots/01-overview.png` — project overview (KPIs + activity chart)
-- `docs/screenshots/02-events.png` — event feed with filters
-- `docs/screenshots/03-event-detail-diagnosis.png` — event detail with attempt timeline and AI diagnosis panel
-- `docs/screenshots/04-endpoint-setup.png` — endpoint setup page with receive URL and destination form
+![Project overview](docs/screenshots/01-overview.png)
+
+### Event feed — searchable, filterable, with live status
+
+![Event feed](docs/screenshots/02-events.png)
+
+### Event detail — attempt timeline and AI diagnosis panel
+
+![Event detail with diagnosis](docs/screenshots/03-event-detail-diagnosis.png)
+
+### Endpoint setup — receive URL, verification, destination
+
+![Endpoint setup](docs/screenshots/04-endpoint-setup.png)
 
 ## How it works
 
